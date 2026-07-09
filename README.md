@@ -1,0 +1,17 @@
+# Android Community Drama Timer
+
+A tiny dark-themed site that shows how long it's been since the last
+Android community drama, updating live down to the second.
+
+- 🔴 Red timer if the last drama was less than 24 hours ago
+- 🟢 Green timer otherwise
+- Shows total drama count since the site's creation (10 July 2026)
+- Timestamps are entered in **IST**
+- Data lives in **Redis (Upstash / Vercel KV)** — no GitHub commits needed to update it
+
+## How it works
+
+The current drama state (`dramaNumber` and `lastDramaDateIST`) is stored as a
+single JSON value under the key `drama:latest` in Redis. The homepage reads
+it fresh on every request (no caching), so updates show up basically
+instantly — no redeploy required.

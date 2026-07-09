@@ -1,0 +1,157 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: #0a0a0a;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(60, 60, 60, 0.15), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(60, 60, 60, 0.1), transparent 40%);
+  color: #e5e5e5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.card {
+  max-width: 720px;
+  width: 100%;
+  text-align: center;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 12px;
+  color: #777;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+
+.headline {
+  font-size: clamp(18px, 3.4vw, 26px);
+  color: #d4d4d4;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  font-weight: 400;
+}
+
+.ist-stamp {
+  font-size: 12px;
+  color: #555;
+  margin-bottom: 36px;
+}
+
+.timer-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 40px;
+}
+
+@media (max-width: 560px) {
+  .timer-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .unit-days-full {
+    grid-column: span 3;
+  }
+}
+
+.unit {
+  background: #131313;
+  border: 1px solid #232323;
+  border-radius: 14px;
+  padding: 18px 8px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.unit-value {
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(22px, 5vw, 34px);
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 8px;
+  transition: color 0.3s ease, text-shadow 0.3s ease;
+}
+
+.unit-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #666;
+}
+
+.red .unit-value {
+  color: #ff4d4d;
+  text-shadow: 0 0 18px rgba(255, 77, 77, 0.35);
+}
+
+.red .unit {
+  border-color: rgba(255, 77, 77, 0.25);
+}
+
+.green .unit-value {
+  color: #4dff88;
+  text-shadow: 0 0 18px rgba(77, 255, 136, 0.25);
+}
+
+.green .unit {
+  border-color: rgba(77, 255, 136, 0.2);
+}
+
+.status-line {
+  font-size: 15px;
+  margin-bottom: 44px;
+  font-weight: 600;
+}
+
+.red .status-line {
+  color: #ff4d4d;
+}
+
+.green .status-line {
+  color: #4dff88;
+}
+
+.footer {
+  border-top: 1px solid #1e1e1e;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drama-count {
+  font-size: 15px;
+  color: #aaa;
+}
+
+.drama-count strong {
+  color: #f0f0f0;
+  font-size: 17px;
+}
+
+.since {
+  font-size: 12px;
+  color: #555;
+}
+
+.pulse {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.75; }
+}

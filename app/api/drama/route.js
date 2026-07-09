@@ -1,0 +1,68 @@
+import { NextResponse } from "next/server";
+import { getDrama, setDrama } from "../../lib/drama";
+
+export const dynamic = "force-dynamic";
+
+// GET: returns the current drama state (handy for checking what's live)
+export async function GET() {
+  const drama = await getDrama();
+  return NextResponse.json(drama);
+}
+
+// POST: updates the drama state. Requires a matching secret token.
+//
+// Example:
+// curl -X POST https://your-site.vercel.app/api/drama \
+//   -H "Content-Type: application/json" \
+//   -H "Authorization: Bearer YOUR_SECRET" \
+//   -d '{"dramaNumber": 2, "lastDramaDateIST": "2026-07-15 20:02:00"}'
+export async function POST(request) {
+  const expectedSecret = process.env.DRAMA_ADMIN_SECRET;
+
+  if (!expectedSecret) {
+    return NextResponse.json(
+      { error: "Server misconfigured: DRAMA_ADMIN_SECRET is not set." },
+      { status: 500 }
+    );
+  }
+
+  const authHeader = request.headers.get("authorization") || "";
+  const providedSecret = authHeader.replace(/^Bearer\s+/i, "").trim();
+
+  if (providedSecret !== expectedSecret) {
+    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  const { dramaNumber, lastDramaDateIST } = body;
+
+  if (typeof dramaNumber !== "number" || !Number.isFinite(dramaNumber)) {
+    return NextResponse.json(
+      { error: "dramaNumber must be a number." },
+      { status: 400 }
+    );
+  }
+
+  if (
+    typeof lastDramaDateIST !== "string" ||
+    !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(lastDramaDateIST.trim())
+  ) {
+    return NextResponse.json(
+      { error: "lastDramaDateIST must be in the format 'YYYY-MM-DD HH:mm:ss'." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const updated = await setDrama({ dramaNumber, lastDramaDateIST: lastDramaDateIST.trim() });
+    return NextResponse.json({ ok: true, drama: updated });
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
