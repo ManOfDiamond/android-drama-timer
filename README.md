@@ -1,5 +1,7 @@
 # Android Community Drama Timer
 
+[![CI](https://github.com/ManOfDiamond/android-drama-timer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ManOfDiamond/android-drama-timer/actions/workflows/ci.yml)
+
 A tiny dark-themed site that shows how long it's been since the last
 Android community drama, updating live down to the second.
 
