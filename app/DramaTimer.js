@@ -1,38 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-// Parses a "YYYY-MM-DD HH:mm:ss" string as IST (UTC+5:30) and returns a UTC epoch ms timestamp.
-function parseIST(istString) {
-  const isoLike = istString.trim().replace(" ", "T") + "+05:30";
-  return new Date(isoLike).getTime();
-}
-
-function getElapsed(fromDateIST) {
-  const now = Date.now();
-  const start = parseIST(fromDateIST);
-  let diff = Math.max(0, now - start);
-
-  const second = 1000;
-  const minute = second * 60;
-  const hour = minute * 60;
-  const day = hour * 24;
-  const week = day * 7;
-
-  const weeks = Math.floor(diff / week);
-  diff -= weeks * week;
-  const days = Math.floor(diff / day);
-  diff -= days * day;
-  const hours = Math.floor(diff / hour);
-  diff -= hours * hour;
-  const minutes = Math.floor(diff / minute);
-  diff -= minutes * minute;
-  const seconds = Math.floor(diff / second);
-
-  const totalMs = now - start;
-
-  return { weeks, days, hours, minutes, seconds, totalMs };
-}
+import { getElapsed, getDramaColor } from "./lib/time";
 
 export default function DramaTimer({
   lastDramaDateIST,
@@ -49,8 +18,8 @@ export default function DramaTimer({
     return () => clearInterval(interval);
   }, [lastDramaDateIST]);
 
-  const isRecent = elapsed.totalMs < 24 * 60 * 60 * 1000;
-  const colorClass = isRecent ? "red" : "green";
+  const colorClass = getDramaColor(elapsed.totalMs);
+  const isRecent = colorClass === "red";
 
   const siteCreated = new Date(siteCreatedDate);
   const formattedSiteDate = siteCreated.toLocaleDateString("en-US", {
