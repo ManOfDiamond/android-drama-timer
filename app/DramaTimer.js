@@ -73,8 +73,10 @@ export default function DramaTimer({
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="View the original drama source (opens in a new tab)"
           >
-            View Source ↗
+            <span>View Original Source</span>
+            <span className="source-arrow" aria-hidden="true">↗</span>
           </a>
         </div>
       )}
