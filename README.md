@@ -13,7 +13,20 @@ Android community drama, updating live down to the second.
 
 ## How it works
 
-The current drama state (`dramaNumber` and `lastDramaDateIST`) is stored as a
-single JSON value under the key `drama:latest` in Redis. The homepage reads
+The current drama state (`dramaNumber`, `lastDramaDateIST`, and `sourceUrl`) is stored as a
+single JSON value under the key `drama:latest` in Redis. The `sourceUrl` field is optional
+and contains the original drama source URL when provided. The homepage reads
 it fresh on every request (no caching), so updates show up basically
 instantly — no redeploy required.
+
+## Source Links
+
+Each recorded drama can include a source URL so visitors can
+verify the original discussion or announcement.
+
+- Source URLs must use HTTP or HTTPS.
+- Invalid URLs and unsupported protocols are rejected by the API.
+- A "View Original Source" link appears below the drama timestamp
+  when a source URL is available.
+- The link opens the original source in a new browser tab.
+- The link is hidden when no source URL has been provided.

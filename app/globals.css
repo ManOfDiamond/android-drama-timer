@@ -155,3 +155,114 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.75; }
 }
+.source-link {
+  display: flex;
+  justify-content: center;
+  margin-top: -18px;
+  margin-bottom: 32px;
+}
+
+.source-link a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 20px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Red status: drama happened less than 24 hours ago */
+.red .source-link a {
+  color: #ff4d4d;
+  border-color: rgba(255, 77, 77, 0.3);
+  background: rgba(255, 77, 77, 0.07);
+}
+
+.red .source-link a:hover {
+  background: rgba(255, 77, 77, 0.14);
+  border-color: rgba(255, 77, 77, 0.65);
+  box-shadow: 0 0 16px rgba(255, 77, 77, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Green status: more than 24 hours of calm */
+.green .source-link a {
+  color: #4dff88;
+  border-color: rgba(77, 255, 136, 0.3);
+  background: rgba(77, 255, 136, 0.07);
+}
+
+.green .source-link a:hover {
+  background: rgba(77, 255, 136, 0.14);
+  border-color: rgba(77, 255, 136, 0.65);
+  box-shadow: 0 0 16px rgba(77, 255, 136, 0.12);
+  transform: translateY(-1px);
+}
+
+.source-link a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.source-arrow {
+  font-size: 16px;
+  line-height: 1;
+}
+
+@media (max-width: 560px) {
+  .source-link {
+    margin-bottom: 28px;
+  }
+
+  .source-link a {
+    padding: 10px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-link a {
+    transition: none;
+  }
+}
+
+.source-link a:hover {
+  background: rgba(77, 255, 136, 0.14);
+  border-color: rgba(77, 255, 136, 0.65);
+  box-shadow: 0 0 16px rgba(77, 255, 136, 0.12);
+  transform: translateY(-1px);
+}
+
+.source-link a:focus-visible {
+  outline: 2px solid #4dff88;
+  outline-offset: 4px;
+}
+
+.source-arrow {
+  font-size: 16px;
+  line-height: 1;
+}
+
+@media (max-width: 560px) {
+  .source-link {
+    margin-bottom: 28px;
+  }
+
+  .source-link a {
+    padding: 10px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .source-link a {
+    transition: none;
+  }
+}

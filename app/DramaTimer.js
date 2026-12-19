@@ -34,7 +34,12 @@ function getElapsed(fromDateIST) {
   return { weeks, days, hours, minutes, seconds, totalMs };
 }
 
-export default function DramaTimer({ lastDramaDateIST, dramaNumber, siteCreatedDate }) {
+export default function DramaTimer({
+  lastDramaDateIST,
+  dramaNumber,
+  sourceUrl,
+  siteCreatedDate,
+}) {
   const [elapsed, setElapsed] = useState(() => getElapsed(lastDramaDateIST));
 
   useEffect(() => {
@@ -61,6 +66,20 @@ export default function DramaTimer({ lastDramaDateIST, dramaNumber, siteCreatedD
         Last drama in the Android community happened
       </h1>
       <div className="ist-stamp">At {lastDramaDateIST} IST</div>
+
+      {sourceUrl && (
+        <div className="source-link">
+          <a
+            href={sourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="View the original drama source (opens in a new tab)"
+          >
+            <span>View Original Source</span>
+            <span className="source-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      )}
 
       <div className="timer-grid">
         <div className="unit">
