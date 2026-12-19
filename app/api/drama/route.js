@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getDrama, setDrama } from "../../lib/drama";
+import {
+  getDrama,
+  setDrama,
+  isValidSourceUrl,
+} from "../../lib/drama";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +44,7 @@ export async function POST(request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const { dramaNumber, lastDramaDateIST } = body;
+  const { dramaNumber, lastDramaDateIST, sourceUrl } = body ?? {};
 
   if (typeof dramaNumber !== "number" || !Number.isFinite(dramaNumber)) {
     return NextResponse.json(
@@ -59,8 +63,20 @@ export async function POST(request) {
     );
   }
 
+  if (sourceUrl !== undefined && !isValidSourceUrl(sourceUrl)) {
+    return NextResponse.json(
+      { error: "sourceUrl must be a valid HTTP or HTTPS URL." },
+      { status: 400 }
+    );
+  }
+
   try {
-    const updated = await setDrama({ dramaNumber, lastDramaDateIST: lastDramaDateIST.trim() });
+    const updated = await setDrama({
+      dramaNumber,
+      lastDramaDateIST: lastDramaDateIST.trim(),
+      sourceUrl: typeof sourceUrl === "string" ? sourceUrl.trim() : undefined,
+    });
+
     return NextResponse.json({ ok: true, drama: updated });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });

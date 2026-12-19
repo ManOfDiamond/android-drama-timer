@@ -14,6 +14,7 @@ export default async function Page() {
     <DramaTimer
       lastDramaDateIST={drama.lastDramaDateIST}
       dramaNumber={drama.dramaNumber}
+      sourceUrl={drama.sourceUrl}
       siteCreatedDate={SITE_CREATED_DATE}
     />
   );
