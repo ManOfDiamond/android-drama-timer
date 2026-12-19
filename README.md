@@ -13,8 +13,9 @@ Android community drama, updating live down to the second.
 
 ## How it works
 
-The current drama state (`dramaNumber` and `lastDramaDateIST`) is stored as a
-single JSON value under the key `drama:latest` in Redis. The homepage reads
+The current drama state (`dramaNumber`, `lastDramaDateIST`, and `sourceUrl`) is stored as a
+single JSON value under the key `drama:latest` in Redis. The `sourceUrl` field is optional
+and contains the original drama source URL when provided. The homepage reads
 it fresh on every request (no caching), so updates show up basically
 instantly — no redeploy required.
 
