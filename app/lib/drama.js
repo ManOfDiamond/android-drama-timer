@@ -9,6 +9,21 @@ const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 export const redis = url && token ? new Redis({ url, token }) : null;
 
 const DRAMA_KEY = "drama:latest";
+export function isValidSourceUrl(value) {
+  if (typeof value !== "string") return false;
+
+  try {
+    const url = new URL(value.trim());
+
+    return (
+      (url.protocol === "https:" || url.protocol === "http:") &&
+      url.hostname.length > 0
+    );
+  } catch {
+    return false;
+  }
+}
+
 
 const DEFAULT_DRAMA = {
   dramaNumber: 1,
@@ -28,11 +43,11 @@ export async function getDrama() {
   return data;
 }
 
-export async function setDrama({ dramaNumber, lastDramaDateIST }) {
+export async function setDrama({ dramaNumber, lastDramaDateIST, sourceUrl }) {
   if (!redis) {
     throw new Error("Redis is not configured. Set KV_REST_API_URL and KV_REST_API_TOKEN.");
   }
-  const value = { dramaNumber, lastDramaDateIST };
+  const value = { dramaNumber, lastDramaDateIST, sourceUrl };
   await redis.set(DRAMA_KEY, value);
   return value;
 }
