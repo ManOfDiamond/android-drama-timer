@@ -34,6 +34,25 @@ describe("getElapsed", () => {
       totalMs: elapsedMs,
     });
   });
+
+  it("clamps future timestamps to zero elapsed time", () => {
+    const now = parseIST("2026-12-19 12:00:00");
+
+    vi.spyOn(Date, "now").mockReturnValue(now);
+
+    const result = getElapsed("2026-12-20 12:00:00");
+
+    expect(result).toEqual({
+      weeks: 0,
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      totalMs: 0,
+    });
+
+    expect(getDramaColor(result.totalMs)).toBe("red");
+  });
 });
 
 describe("getDramaColor", () => {

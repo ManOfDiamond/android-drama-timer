@@ -14,7 +14,8 @@ export function parseIST(istString) {
 export function getElapsed(fromDateIST) {
   const now = Date.now();
   const start = parseIST(fromDateIST);
-  let diff = Math.max(0, now - start);
+  const totalMs = Math.max(0, now - start);
+  let diff = totalMs;
 
   const weeks = Math.floor(diff / WEEK);
   diff -= weeks * WEEK;
@@ -29,8 +30,6 @@ export function getElapsed(fromDateIST) {
   diff -= minutes * MINUTE;
 
   const seconds = Math.floor(diff / SECOND);
-
-  const totalMs = now - start;
 
   return { weeks, days, hours, minutes, seconds, totalMs };
 }
