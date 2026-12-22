@@ -35,8 +35,17 @@ export async function POST(request) {
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   const failKey = `drama:authfail:${ip}`;
 
-  if (redis && Number(await redis.get(failKey)) >= MAX_FAILURES) {
-    return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
+  // Count the attempt before checking the secret, so a burst of parallel
+  // guesses cannot all get through before the count goes up.
+  if (redis) {
+    const [, attempts] = await redis
+      .multi()
+      .set(failKey, 0, { nx: true, ex: WINDOW_SECONDS })
+      .incr(failKey)
+      .exec();
+    if (attempts > MAX_FAILURES) {
+      return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
+    }
   }
 
   const expectedSecret = process.env.DRAMA_ADMIN_SECRET;
@@ -45,12 +54,11 @@ export async function POST(request) {
 
   if (!expectedSecret || !safeEqual(providedSecret, expectedSecret)) {
     if (!expectedSecret) console.error("DRAMA_ADMIN_SECRET is not set.");
-    if (redis) {
-      const failures = await redis.incr(failKey);
-      if (failures === 1) await redis.expire(failKey, WINDOW_SECONDS);
-    }
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
+
+  // Only failed attempts should count against the caller.
+  if (redis) await redis.del(failKey);
 
   let body;
   try {
