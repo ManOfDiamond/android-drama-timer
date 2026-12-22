@@ -1,9 +1,19 @@
 import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
 import {
   getDrama,
   setDrama,
   isValidSourceUrl,
+  redis,
 } from "../../lib/drama";
+
+const MAX_FAILURES = 5;
+const WINDOW_SECONDS = 60;
+
+function safeEqual(a, b) {
+  const hash = (value) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(hash(a), hash(b));
+}
 
 export const dynamic = "force-dynamic";
 
@@ -21,19 +31,24 @@ export async function GET() {
 //   -H "Authorization: Bearer YOUR_SECRET" \
 //   -d '{"dramaNumber": 2, "lastDramaDateIST": "2026-07-15 20:02:00"}'
 export async function POST(request) {
-  const expectedSecret = process.env.DRAMA_ADMIN_SECRET;
+  const ip =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  const failKey = `drama:authfail:${ip}`;
 
-  if (!expectedSecret) {
-    return NextResponse.json(
-      { error: "Server misconfigured: DRAMA_ADMIN_SECRET is not set." },
-      { status: 500 }
-    );
+  if (redis && Number(await redis.get(failKey)) >= MAX_FAILURES) {
+    return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
   }
 
+  const expectedSecret = process.env.DRAMA_ADMIN_SECRET;
   const authHeader = request.headers.get("authorization") || "";
   const providedSecret = authHeader.replace(/^Bearer\s+/i, "").trim();
 
-  if (providedSecret !== expectedSecret) {
+  if (!expectedSecret || !safeEqual(providedSecret, expectedSecret)) {
+    if (!expectedSecret) console.error("DRAMA_ADMIN_SECRET is not set.");
+    if (redis) {
+      const failures = await redis.incr(failKey);
+      if (failures === 1) await redis.expire(failKey, WINDOW_SECONDS);
+    }
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
