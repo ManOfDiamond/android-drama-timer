@@ -31,22 +31,16 @@ export async function GET() {
 //   -H "Authorization: Bearer YOUR_SECRET" \
 //   -d '{"dramaNumber": 2, "lastDramaDateIST": "2026-07-15 20:02:00"}'
 export async function POST(request) {
+  // Failed attempts are counted in Redis. Without it there is no limit to
+  // enforce, so refuse the request instead of checking secrets unprotected.
+  if (!redis) {
+    console.error("Redis is not configured, so POST /api/drama is disabled.");
+    return NextResponse.json({ error: "Service unavailable." }, { status: 503 });
+  }
+
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   const failKey = `drama:authfail:${ip}`;
-
-  // Count the attempt before checking the secret, so a burst of parallel
-  // guesses cannot all get through before the count goes up.
-  if (redis) {
-    const [, attempts] = await redis
-      .multi()
-      .set(failKey, 0, { nx: true, ex: WINDOW_SECONDS })
-      .incr(failKey)
-      .exec();
-    if (attempts > MAX_FAILURES) {
-      return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
-    }
-  }
 
   const expectedSecret = process.env.DRAMA_ADMIN_SECRET;
   const authHeader = request.headers.get("authorization") || "";
@@ -54,11 +48,21 @@ export async function POST(request) {
 
   if (!expectedSecret || !safeEqual(providedSecret, expectedSecret)) {
     if (!expectedSecret) console.error("DRAMA_ADMIN_SECRET is not set.");
+    // INCR is atomic, so parallel guesses each get their own number and
+    // cannot all slip under the limit.
+    const [, failures] = await redis
+      .multi()
+      .set(failKey, 0, { nx: true, ex: WINDOW_SECONDS })
+      .incr(failKey)
+      .exec();
+    if (failures > MAX_FAILURES) {
+      return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
+    }
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  // Only failed attempts should count against the caller.
-  if (redis) await redis.del(failKey);
+  // The correct secret is never blocked, and it clears earlier failures.
+  await redis.del(failKey);
 
   let body;
   try {
