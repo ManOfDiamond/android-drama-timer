@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { parseIST } from "./time";
 
 // Reads standard Upstash/Vercel KV env vars. Works whether the DB was
 // provisioned via Vercel's Upstash integration (KV_REST_API_*) or a
@@ -6,7 +7,24 @@ import { Redis } from "@upstash/redis";
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
-export const redis = url && token ? new Redis({ url, token }) : null;
+// Without a limit, a Redis that never replies would stall every request.
+const REDIS_TIMEOUT_MS = 5000;
+
+function createRedis() {
+  if (!url || !token) return null;
+  try {
+    return new Redis({
+      url,
+      token,
+      signal: () => AbortSignal.timeout(REDIS_TIMEOUT_MS),
+    });
+  } catch (err) {
+    console.error("Redis is misconfigured:", err);
+    return null;
+  }
+}
+
+export const redis = createRedis();
 
 const DRAMA_KEY = "drama:latest";
 export function isValidSourceUrl(value) {
@@ -30,8 +48,18 @@ const DEFAULT_DRAMA = {
   lastDramaDateIST: "2026-07-10 00:00:00",
 };
 
-export async function getDrama() {
+function isValidDrama(value) {
+  return (
+    Number.isFinite(value?.dramaNumber) &&
+    typeof value.lastDramaDateIST === "string" &&
+    !Number.isNaN(parseIST(value.lastDramaDateIST))
+  );
+}
+
+// Like getDrama(), but throws when Redis cannot be reached.
+export async function readDrama() {
   if (!redis) {
+    if (url && token) throw new Error("Redis is misconfigured.");
     // No DB configured yet — fall back to a sane default so the site
     // still renders instead of crashing.
     return DEFAULT_DRAMA;
@@ -40,7 +68,22 @@ export async function getDrama() {
   if (!data) {
     return DEFAULT_DRAMA;
   }
-  return data;
+  if (!isValidDrama(data)) {
+    console.error("Stored drama data is malformed, using the default.");
+    return DEFAULT_DRAMA;
+  }
+  // A bad source link is dropped on its own, so the rest still shows.
+  const { sourceUrl, ...drama } = data;
+  return isValidSourceUrl(sourceUrl) ? data : drama;
+}
+
+export async function getDrama() {
+  try {
+    return await readDrama();
+  } catch (err) {
+    console.error("Could not read from Redis:", err);
+    return DEFAULT_DRAMA;
+  }
 }
 
 export async function setDrama({ dramaNumber, lastDramaDateIST, sourceUrl }) {
