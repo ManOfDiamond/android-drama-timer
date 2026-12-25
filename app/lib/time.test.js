@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseIST, getElapsed, getDramaColor } from "./time";
+import { parseIST, getElapsed, getDramaColor, isValidIST } from "./time";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -10,6 +10,52 @@ describe("parseIST", () => {
     const result = parseIST("2026-12-19 12:00:00");
 
     expect(result).toBe(Date.UTC(2026, 11, 19, 6, 30, 0));
+  });
+});
+
+describe("isValidIST", () => {
+  it.each([
+    "2026-12-19 12:00:00",
+    "2024-02-29 00:00:00",
+    "2000-02-29 23:59:59",
+    "2026-12-31 23:59:59",
+  ])("accepts %s", (value) => {
+    expect(isValidIST(value)).toBe(true);
+  });
+
+  it.each([
+    "2024-02-30 12:00:00",
+    "2023-02-29 12:00:00",
+    "1900-02-29 12:00:00",
+    "2026-04-31 12:00:00",
+    "2026-13-01 12:00:00",
+    "2026-00-10 12:00:00",
+    "2026-01-00 12:00:00",
+    "2026-01-01 24:00:00",
+    "2026-01-01 12:60:00",
+    "2026-01-01 12:00:60",
+  ])("rejects the impossible date %s", (value) => {
+    expect(isValidIST(value)).toBe(false);
+  });
+
+  it.each([
+    "2026-12-19",
+    "2026-12-19 12:00",
+    "2026-12-19T12:00:00",
+    "2026-12-19  12:00:00",
+    "2026-2-3 1:00:00",
+    "2026-12-19 12:00:00Z",
+    "2026-12-19 12:00:00+05:30",
+    " 2026-12-19 12:00:00",
+    "2026-12-19 12:00:00\n",
+    "",
+    "not a date",
+    undefined,
+    null,
+    1766125800000,
+    ["2026-12-19 12:00:00"],
+  ])("rejects the wrong format %j", (value) => {
+    expect(isValidIST(value)).toBe(false);
   });
 });
 

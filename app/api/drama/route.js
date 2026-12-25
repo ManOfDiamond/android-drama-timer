@@ -6,6 +6,7 @@ import {
   isValidSourceUrl,
   redis,
 } from "../../lib/drama";
+import { isValidIST } from "../../lib/time";
 
 const MAX_FAILURES = 5;
 const WINDOW_SECONDS = 60;
@@ -13,13 +14,6 @@ const WINDOW_SECONDS = 60;
 function safeEqual(a, b) {
   const hash = (value) => createHash("sha256").update(value).digest();
   return timingSafeEqual(hash(a), hash(b));
-}
-
-// Rejects dates that do not exist, such as month 99 or 30 February.
-function isRealDateTime(value) {
-  const isoLike = value.replace(" ", "T");
-  const date = new Date(`${isoLike}Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(isoLike);
 }
 
 export const dynamic = "force-dynamic";
@@ -48,7 +42,7 @@ async function updateDrama(request) {
   // Failed attempts are counted in Redis. Without it there is no limit to
   // enforce, so refuse the request instead of checking secrets unprotected.
   if (!redis) {
-    console.error("Redis is not configured, so POST /api/drama is disabled.");
+    console.error("Redis is not set up correctly, so POST /api/drama is disabled.");
     return NextResponse.json({ error: "Service unavailable." }, { status: 503 });
   }
 
@@ -96,8 +90,7 @@ async function updateDrama(request) {
 
   if (
     typeof lastDramaDateIST !== "string" ||
-    !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(lastDramaDateIST.trim()) ||
-    !isRealDateTime(lastDramaDateIST.trim())
+    !isValidIST(lastDramaDateIST.trim())
   ) {
     return NextResponse.json(
       { error: "lastDramaDateIST must be a real date in the format 'YYYY-MM-DD HH:mm:ss'." },

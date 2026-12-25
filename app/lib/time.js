@@ -10,6 +10,17 @@ export function parseIST(istString) {
   return new Date(isoLike).getTime();
 }
 
+// True only for a real date and time written as "YYYY-MM-DD HH:mm:ss".
+export function isValidIST(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) {
+    return false;
+  }
+  // Date turns 30 February into March, so check that nothing moved.
+  const isoLike = value.replace(" ", "T");
+  const date = new Date(`${isoLike}Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(isoLike);
+}
+
 // Calculates elapsed time from the given IST date.
 export function getElapsed(fromDateIST) {
   const now = Date.now();
