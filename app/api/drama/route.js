@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
-  getDrama,
+  readDrama,
   setDrama,
   isValidSourceUrl,
   redis,
 } from "../../lib/drama";
+import { isValidIST } from "../../lib/time";
 
 const MAX_FAILURES = 5;
 const WINDOW_SECONDS = 60;
@@ -19,8 +20,15 @@ export const dynamic = "force-dynamic";
 
 // GET: returns the current drama state (handy for checking what's live)
 export async function GET() {
-  const drama = await getDrama();
-  return NextResponse.json(drama);
+  try {
+    return NextResponse.json(await readDrama());
+  } catch (err) {
+    console.error("Could not read from Redis:", err);
+    return NextResponse.json(
+      { error: "Storage is unreachable." },
+      { status: 503 }
+    );
+  }
 }
 
 // POST: updates the drama state. Requires a matching secret token.
@@ -30,11 +38,11 @@ export async function GET() {
 //   -H "Content-Type: application/json" \
 //   -H "Authorization: Bearer YOUR_SECRET" \
 //   -d '{"dramaNumber": 2, "lastDramaDateIST": "2026-07-15 20:02:00"}'
-export async function POST(request) {
+async function updateDrama(request) {
   // Failed attempts are counted in Redis. Without it there is no limit to
   // enforce, so refuse the request instead of checking secrets unprotected.
   if (!redis) {
-    console.error("Redis is not configured, so POST /api/drama is disabled.");
+    console.error("Redis is not set up correctly, so POST /api/drama is disabled.");
     return NextResponse.json({ error: "Service unavailable." }, { status: 503 });
   }
 
@@ -82,10 +90,10 @@ export async function POST(request) {
 
   if (
     typeof lastDramaDateIST !== "string" ||
-    !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(lastDramaDateIST.trim())
+    !isValidIST(lastDramaDateIST.trim())
   ) {
     return NextResponse.json(
-      { error: "lastDramaDateIST must be in the format 'YYYY-MM-DD HH:mm:ss'." },
+      { error: "lastDramaDateIST must be a real date in the format 'YYYY-MM-DD HH:mm:ss'." },
       { status: 400 }
     );
   }
@@ -97,15 +105,23 @@ export async function POST(request) {
     );
   }
 
-  try {
-    const updated = await setDrama({
-      dramaNumber,
-      lastDramaDateIST: lastDramaDateIST.trim(),
-      sourceUrl: typeof sourceUrl === "string" ? sourceUrl.trim() : undefined,
-    });
+  const updated = await setDrama({
+    dramaNumber,
+    lastDramaDateIST: lastDramaDateIST.trim(),
+    sourceUrl: typeof sourceUrl === "string" ? sourceUrl.trim() : undefined,
+  });
 
-    return NextResponse.json({ ok: true, drama: updated });
+  return NextResponse.json({ ok: true, drama: updated });
+}
+
+export async function POST(request) {
+  try {
+    return await updateDrama(request);
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    console.error("Could not update the drama:", err);
+    return NextResponse.json(
+      { error: "Storage is unreachable." },
+      { status: 503 }
+    );
   }
 }
