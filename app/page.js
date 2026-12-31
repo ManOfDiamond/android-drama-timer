@@ -7,8 +7,15 @@ export const revalidate = 0;
 
 const SITE_CREATED_DATE = "2026-07-10T00:00:00Z";
 
-export default async function Page() {
+// The time is read along with the drama, once per request, because rendering
+// itself should not depend on the clock.
+async function loadDrama() {
   const drama = await getDrama();
+  return { drama, renderedAt: Date.now() };
+}
+
+export default async function Page() {
+  const { drama, renderedAt } = await loadDrama();
 
   return (
     <DramaTimer
@@ -16,7 +23,7 @@ export default async function Page() {
       dramaNumber={getTotalDramas(drama)}
       sourceUrl={drama.sourceUrl}
       pastDramas={getPastDramas(drama)}
-      renderedAt={Date.now()}
+      renderedAt={renderedAt}
       siteCreatedDate={SITE_CREATED_DATE}
     />
   );
